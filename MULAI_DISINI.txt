@@ -1,0 +1,27 @@
+WEB KLINIK TANPA OPENAI
+=======================
+
+Alur:
+Web Next.js -> Supabase -> API notifikasi -> n8n -> Telegram admin
+
+URUTAN YANG DIKERJAKAN:
+
+1. Ekstrak ZIP dan buka foldernya di VS Code.
+2. Supabase > SQL Editor > jalankan file supabase/schema.sql.
+3. Supabase > Authentication > Users > Add user, buat akun admin.
+4. n8n > Import from File > pilih n8n/workflow-klinik-notifikasi.json.
+5. Pada workflow n8n:
+   - pilih credential Telegram Anda,
+   - isi chat ID admin,
+   - samakan webhook secret,
+   - aktifkan workflow,
+   - salin Production URL.
+6. Salin .env.example menjadi .env.local dan isi semua nilainya.
+7. Terminal VS Code:
+   npm install
+   npm run dev
+8. Buka http://localhost:3000 dan login memakai akun admin Supabase.
+9. Upload ke GitHub lalu import ke Vercel.
+10. Masukkan environment variables yang sama di Vercel dan Deploy.
+
+Baca README.md untuk panduan lengkap.

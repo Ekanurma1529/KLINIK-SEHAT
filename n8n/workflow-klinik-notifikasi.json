@@ -1,0 +1,99 @@
+{
+  "name": "Klinik - Notifikasi Telegram dari Web",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "klinik-notifikasi",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Webhook Klinik",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-700, 0],
+      "webhookId": "klinik-notifikasi"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "secret-check",
+              "leftValue": "={{ $json.headers['x-webhook-secret'] }}",
+              "rightValue": "GANTI_DENGAN_SECRET_YANG_SAMA_DENGAN_VERCEL",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2",
+      "name": "Cek Secret",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [-480, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || {};\nconst data = body.data || {};\nconst event = body.event || 'unknown';\nconst labels = {\n  'patient.created': 'PASIEN BARU',\n  'patient.updated': 'DATA PASIEN DIUBAH',\n  'patient.deleted': 'PASIEN DIHAPUS',\n  'doctor.created': 'DOKTER BARU',\n  'doctor.updated': 'DATA DOKTER DIUBAH',\n  'doctor.deleted': 'DOKTER DIHAPUS',\n  'appointment.created': 'JADWAL BARU',\n  'appointment.updated': 'JADWAL DIUBAH',\n  'appointment.deleted': 'JADWAL DIHAPUS'\n};\nconst lines = [\n  `🏥 <b>${labels[event] || event}</b>`,\n  data.name ? `Nama: ${data.name}` : '',\n  data.medical_record_no ? `No. RM: ${data.medical_record_no}` : '',\n  data.appointment_date ? `Tanggal: ${data.appointment_date}` : '',\n  data.appointment_time ? `Jam: ${String(data.appointment_time).slice(0,5)}` : '',\n  data.status ? `Status: ${data.status}` : '',\n  body.actor ? `Admin: ${body.actor}` : ''\n].filter(Boolean);\nreturn [{ json: { message: lines.join('\\n') } }];"
+      },
+      "id": "3",
+      "name": "Format Pesan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [-240, -80]
+    },
+    {
+      "parameters": {
+        "chatId": "GANTI_CHAT_ID_ADMIN",
+        "text": "={{ $json.message }}",
+        "additionalFields": { "parse_mode": "HTML" }
+      },
+      "id": "4",
+      "name": "Kirim Notifikasi Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [0, -80],
+      "credentials": {
+        "telegramApi": { "id": "PILIH_CREDENTIAL_TELEGRAM_ANDA", "name": "Telegram account" }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":true}",
+        "options": {}
+      },
+      "id": "5",
+      "name": "Respons Berhasil",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [250, -80]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\":false,\"error\":\"unauthorized\"}",
+        "options": { "responseCode": 401 }
+      },
+      "id": "6",
+      "name": "Respons Ditolak",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [-230, 120]
+    }
+  ],
+  "connections": {
+    "Webhook Klinik": { "main": [[{ "node": "Cek Secret", "type": "main", "index": 0 }]] },
+    "Cek Secret": { "main": [[{ "node": "Format Pesan", "type": "main", "index": 0 }], [{ "node": "Respons Ditolak", "type": "main", "index": 0 }]] },
+    "Format Pesan": { "main": [[{ "node": "Kirim Notifikasi Telegram", "type": "main", "index": 0 }]] },
+    "Kirim Notifikasi Telegram": { "main": [[{ "node": "Respons Berhasil", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "1"
+}
